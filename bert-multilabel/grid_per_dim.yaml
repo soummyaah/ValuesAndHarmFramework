@@ -1,0 +1,6 @@
+labels: [Individual harm, Group harm, Self-enhancement, Self-transcendence, Relevance]
+variant: [brief_plus_idea]
+model: [distilbert, modernbert, deberta_v3]
+learning_rate: [1.0e-5, 2.0e-5, 5.0e-5]
+batch_size: [16, 32]
+seed: [1, 2, 3]
