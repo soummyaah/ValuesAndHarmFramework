@@ -226,4 +226,34 @@ def build_parser() -> argparse.ArgumentParser:
 
     parser.add_argument("--sweep-index", type=int, default=None, help="Index of sweep run when executing under SLURM")
     parser.add_argument("--grid", default="multilabel", help="Grid YAML file name or key")
-    parser.add_argument("--only", action="append
+    parser.add_argument("--only", action="append", default=[], help="Filter grid by key=value pair")
+    parser.add_argument("--list-sweep", action="store_true", help="Display all tasks in grid and exit")
+    return parser
+
+
+def parse_cli(argv: list[str] | None = None) -> tuple[Config, argparse.Namespace]:
+    """Parse command line flags into a Config instance and raw Namespace."""
+    args = build_parser().parse_args(argv)
+    overrides = {f.name: getattr(args, f.name) for f in fields(Config) if getattr(args, f.name) is not None}
+    cfg = replace(Config(), **overrides)
+    validate(cfg)
+    args.grid = GRIDS.get(args.grid, args.grid)
+    return cfg, args
+
+
+def config_to_dict(cfg: Config) -> dict[str, Any]:
+    payload = asdict(cfg)
+    payload["pretrained_id"] = cfg.pretrained_id
+    return payload
+
+
+def config_from_dict(payload: dict[str, Any]) -> Config:
+    known = {f.name for f in fields(Config)}
+    return Config(**{k: v for k, v in payload.items() if k in known})
+
+
+def write_json(path: Path, payload: dict[str, Any]) -> None:
+    """Safely write JSON using atomic write-and-replace strategy."""
+    tmp = path.with_name(f".{path.name}.tmp")
+    tmp.write_text(json.dumps(payload, indent=2, default=str) + "\n", encoding="utf-8")
+    tmp.replace(path)
